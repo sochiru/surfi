@@ -66,12 +66,13 @@ export function useSyncDividends(onMessage?: (message: string) => void) {
       onMessage?.(describeSyncResult(result));
 
       if (result.created > 0) {
-        const net = Number(result.netCashAdded);
+        const netCash = Object.entries(result.netCashAdded)
+          .filter(([, amount]) => Number(amount) !== 0)
+          .map(([currency, amount]) => `~${Number(amount).toFixed(2)} ${currency}`)
+          .join(", ");
         toast.success(
           `Created ${result.created} dividend${result.created === 1 ? "" : "s"}${
-            Number.isFinite(net) && net !== 0
-              ? ` · ~${net.toFixed(2)} net cash added to account balances`
-              : ""
+            netCash ? ` · ${netCash} net cash added to account balances` : ""
           }`,
         );
       } else if (result.errors.length && result.skippedNoShares === 0) {

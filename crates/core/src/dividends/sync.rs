@@ -4,7 +4,7 @@ use futures::StreamExt;
 use log::{info, warn};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use super::model::{
@@ -450,7 +450,7 @@ impl DividendSyncService {
         };
         let mut creates: Vec<NewActivity> = Vec::new();
         let mut batch_keys: HashSet<String> = HashSet::new();
-        let mut net_cash = Decimal::ZERO;
+        let mut net_cash: BTreeMap<String, Decimal> = BTreeMap::new();
         let today = Utc::now().date_naive();
 
         // Resolve holdings for every enabled account first so provider history
@@ -584,7 +584,7 @@ impl DividendSyncService {
                     let gross = shares * per_share;
                     let tax = (gross * tax_rate).round_dp(2);
                     let net = gross - tax;
-                    net_cash += net;
+                    *net_cash.entry(currency.clone()).or_default() += net;
 
                     let metadata = serde_json::json!({
                         "auto_generated": true,
@@ -667,14 +667,14 @@ impl DividendSyncService {
             for err in save.errors {
                 result.errors.push(err.message);
             }
-            info!(
-                "Dividend sync created {} activities (net cash ≈ {})",
-                result.created, net_cash
-            );
+            info!("Dividend sync created {} activities", result.created);
         }
 
         let _ = self.save_settings(&settings).await;
-        result.net_cash_added = net_cash.round_dp(2).to_string();
+        result.net_cash_added = net_cash
+            .into_iter()
+            .map(|(currency, net)| (currency, net.round_dp(2).to_string()))
+            .collect();
         Ok(result)
     }
 }
