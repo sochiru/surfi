@@ -16,6 +16,8 @@
   "auto_update_title": "Automatische Updates",
   "auto_update_enable": "Automatische Update-Prüfung aktivieren",
   "auto_update_description": "Wenn aktiviert, prüft SURfi beim Start automatisch auf Updates. Sie können weiterhin manuell im Hilfe-Menü nach Updates suchen.",
+  "return_method_title": "Renditemethode",
+  "return_method_description": "Wähle die Rendite, die im Dashboard, in deinen Konten und unter Performance angezeigt wird.",
   "auto_update_error_description": "Auto-Update-Einstellungen konnten nicht gespeichert werden. Bitte erneut versuchen.",
   "database_encryption_title": "Datenbankverschlüsselung",
   "database_encryption_enable": "Gespeicherte Daten verschlüsseln",
@@ -70,6 +72,7 @@
   "accounts_operations_edit": "Bearbeiten",
   "accounts_delete_title": "Dieses Konto und zugehörige Aktivitäten wirklich löschen?",
   "accounts_delete_description": "Diese Aktion kann nicht rückgängig gemacht werden.",
+  "accounts_broker_delete_description": "Die Broker-Synchronisierung fügt dieses Konto mit dem Verlauf, den Ihr Broker bereitstellt, wieder hinzu. Um es dauerhaft zu entfernen, schließen Sie es in Connect von der Synchronisierung aus.",
   "accounts_form_update_title": "Konto speichern",
   "accounts_form_add_title": "Konto hinzufügen",
   "accounts_form_update_description": "Kontoinformationen aktualisieren",
@@ -462,33 +465,10 @@
   "about_github_button": "GitHub",
   "about_version": "Version {{version}}",
   "backup_unknown_date": "Unbekanntes Datum",
-  "backup_desktop_create_description": "Erstellen Sie eine eigenständige Sicherung Ihrer Datenbank und speichern Sie sie in einem beliebigen Ordner.",
-  "backup_web_list_title": "Datenbanksicherungen",
-  "backup_web_list_description": "SQLite-.db-Dateien, die im Datenverzeichnis von SURfi gespeichert sind.",
   "backup_creating_short": "Wird erstellt...",
-  "backup_loading": "Sicherungen werden geladen...",
-  "backup_load_error": "Sicherungen konnten nicht geladen werden",
   "backup_empty_title": "Noch keine Sicherungen",
   "backup_empty_description": "Erstellen Sie eine Sicherung, um eine wiederherstellbare Momentaufnahme der Datenbank zu behalten.",
-  "backup_download_item": "{{filename}} herunterladen",
   "backup_delete_title": "Sicherung löschen",
-  "backup_delete_message": "<fn>{{filename}}</fn> löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
-  "backup_delete_item": "{{filename}} löschen",
-  "backup_mobile_create_description": "Erstellen Sie eine eigenständige Sicherung und wählen Sie im nativen Dateiauswahldialog ein Ziel.",
-  "backup_mobile_create_unavailable": "Der Sicherungsexport ist derzeit nur unter iOS und Desktop verfügbar.",
-  "backup_mobile_restore_unavailable": "Die Wiederherstellung ist derzeit nur unter Desktop und iOS verfügbar.",
-  "backup_desktop_note_1": "Sicherungen sind eigenständige SQLite-Datenbankdateien.",
-  "backup_desktop_note_2": "Die Wiederherstellung ersetzt ALLE aktuellen Daten durch die Sicherungsdaten.",
-  "backup_desktop_note_3": "Vor der Wiederherstellung wird automatisch eine Sicherung erstellt.",
-  "backup_desktop_note_4": "Sie werden nach der Wiederherstellung aufgefordert, die Anwendung neu zu starten.",
-  "backup_web_note_1": "Sicherungen sind SQLite-.db-Dateien, die im Datenverzeichnis von SURfi gespeichert sind.",
-  "backup_web_note_2": "Heruntergeladene Sicherungen können in der Desktop- oder iOS-App wiederhergestellt werden.",
-  "backup_web_note_3": "Zum Wiederherstellen im Web-Modus SURfi beenden, app.db durch eine Sicherungsdatei ersetzen und neu starten.",
-  "backup_web_note_4": "Erstellen Sie regelmäßig Sicherungen, besonders vor Massenimporten oder Migrationen.",
-  "backup_mobile_note_1": "Sicherungen sind eigenständige SQLite-Datenbankdateien.",
-  "backup_mobile_note_2": "Wenn Sie auf Sichern tippen, öffnet sich der native Dateiauswahldialog zum Speichern in Dateien.",
-  "backup_mobile_note_3": "Die Wiederherstellung ist unter iOS und Desktop verfügbar.",
-  "backup_mobile_note_4": "Erstellen Sie regelmäßig Sicherungen, besonders vor Massenimporten oder Migrationen.",
   "accounts": {
     "search_placeholder": "Konten suchen...",
     "clear_search": "Suche löschen",
@@ -550,14 +530,20 @@
     "form_archive_label": "Dieses Konto archivieren",
     "form_archive_hint": "— aus Portfolio entfernt, später wiederherstellbar",
     "mode_switch_title": "In Transaktionsmodus wechseln",
-    "mode_switch_description": "Der Wert Ihres Kontos und der Performance-Verlauf werden vollständig aus Transaktionen neu aufgebaut. Bestehende Bestands-Momentaufnahmen werden gelöscht.",
+    "mode_switch_description": "Der Wert Ihres Kontos und der Performance-Verlauf werden vollständig aus Transaktionen neu aufgebaut. Bestehende Bestands-Momentaufnahmen bleiben erhalten, werden aber nicht verwendet, solange das Konto Transaktionen verfolgt; beim Wechsel zurück zu Beständen werden sie wieder verwendet.",
     "mode_switch_checklist_title": "Stellen Sie sicher, dass Ihre Transaktionen vollständig sind",
     "mode_switch_checklist_recorded": "Alle Käufe, Verkäufe, Einzahlungen & Abhebungen sind erfasst",
     "mode_switch_checklist_accurate": "Daten, Mengen & Preise sind korrekt",
     "mode_switch_checklist_gaps": "Lücken im Verlauf führen zu falschen Salden & Renditen",
     "mode_switch_keep_holdings": "Bestände behalten",
     "mode_switch_confirm": "Zu Transaktionen wechseln",
-    "form_institution_label": "Institut",
+    "form_institution_none": "Kein Institut",
+    "form_institution_new": "Neues Institut…",
+    "form_institution_add": "Hinzufügen",
+    "form_institution_synced": "Vom verbundenen Broker festgelegt.",
+    "form_institution_create_failed": "Das Institut konnte nicht angelegt werden.",
+    "form_institution_hint": "Sein Logo erscheint für dieses Konto, wenn das Konto kein eigenes hat.",
+    "form_institution_label": "Bankprodukt",
     "form_institution_description": "Wählen Sie eine Bank, um mit ihren Produkten zu starten, oder Benutzerdefiniert für ein allgemeines Geldkonto.",
     "form_institution_custom": "Benutzerdefiniert",
     "form_institution_product_label": "Produkt",
@@ -569,6 +555,23 @@
     "form_product_hysa": "HYSA",
     "form_product_goal": "Sparziel",
     "form_product_mp2": "MP2"
+  },
+  "institutions": {
+    "title": "Institute",
+    "description": "Die Banken und Broker, bei denen Ihre Konten liegen.",
+    "add": "Institut hinzufügen",
+    "edit": "Institut bearbeiten",
+    "manage": "Institute verwalten",
+    "connected": "Verbunden",
+    "actions": "Aktionen für {{name}}",
+    "name_taken": "Ein anderes Institut hat bereits diesen Namen.",
+    "save_failed": "Das Institut konnte nicht gespeichert werden.",
+    "load_failed": "Institute konnten nicht geladen werden.",
+    "empty_title": "Noch keine Institute",
+    "empty_description": "Fügen Sie Ihre Banken und Broker hinzu und wählen Sie sie dann bei Ihren Konten aus.",
+    "delete_title": "{{name}} löschen?",
+    "delete_description": "Die zugehörigen Konten bleiben ohne Institut erhalten. Das Logo wird ebenfalls gelöscht.",
+    "delete_failed": "Das Institut konnte nicht gelöscht werden."
   },
   "limits": {
     "day_left": "Noch {{days}} T"
@@ -804,6 +807,8 @@
     "css_selector_placeholder": ".price-value, [data-field='last']",
     "css_selector_help": "Zielen Sie auf das Element mit dem Preis. Zahlen werden automatisch geparst.",
     "headers_auth": "Header & Authentifizierung (optional)",
+    "credential_header": "Wert für {{header}}",
+    "credential_header_help": "Speichere den API-Schlüssel oder den vollständigen Header-Wert (z. B. Bearer gefolgt vom Schlüssel). Teste die Quelle hier und aktiviere den Anbieter dann unter Marktdaten.",
     "headers_secret_help": "Stellen Sie geheimen Werten __SECRET__ voran, um sie zu verschlüsseln.",
     "map_response_fields": "Antwortfelder zuordnen",
     "map_hint_auto": "AUTO",
@@ -1036,8 +1041,8 @@
     "back_to_settings": "Zurück zu den Einstellungen",
     "back_to_tracker": "Zurück zum Ausgaben-Tracker",
     "breadcrumb_aria": "Brotkrümelnavigation",
-    "import_prompt": "Haben Sie eine Kreditkarten- oder Bank-CSV? Importieren Sie historische Aktivitäten, um den Tracker zu befüllen.",
-    "import_csv": "CSV importieren",
+    "import_prompt": "Haben Sie eine CSV- oder Excel-Datei von Kreditkarte oder Bank? Importieren Sie historische Aktivitäten, um den Tracker zu befüllen.",
+    "import_csv": "Aus Datei importieren",
     "section_sources": "Quellen",
     "section_sources_meta": "Welche Konten den Tracker speisen",
     "section_budgets": "Budgets",
@@ -1045,7 +1050,7 @@
     "section_taxonomy": "Taxonomie",
     "section_taxonomy_meta": "Wie Transaktionen klassifiziert werden",
     "section_automation": "Automatisierung",
-    "section_automation_meta": "Aktivitäten automatisch anhand von Transaktionsnamen-Mustern kennzeichnen",
+    "section_automation_meta": "Aktivitäten automatisch anhand von Text oder Empfänger kennzeichnen",
     "module": {
       "tracker_status_aria": "Tracker-Status",
       "tracking_active": "Verfolgung aktiv",
@@ -1144,10 +1149,10 @@
     "rules_overview": {
       "title": "Kategorisierungsregeln",
       "load_error": "Regeln konnten nicht geladen werden.",
-      "empty_description": "Transaktionen automatisch nach Transaktionsnamen-Mustern kennzeichnen.",
+      "empty_description": "Transaktionen automatisch nach Text oder Empfänger kennzeichnen.",
       "setup_cta": "Regeln einrichten",
       "open_aria": "Kategorisierungsregeln öffnen",
-      "description": "Verwalten Sie Regex-Muster, die Händlernamen Kategorien zuordnen.",
+      "description": "Verwalten Sie die Regeln, die Transaktionen nach Text oder Empfänger kennzeichnen.",
       "stat_total": "Regeln gesamt",
       "stat_regions": "Installierte Regionen",
       "stat_custom": "Eigene Regeln",
@@ -1240,7 +1245,7 @@
     },
     "rules": {
       "heading": "Kategorisierungsregeln",
-      "text": "Kennzeichnen Sie Aktivitäten automatisch nach Transaktionsnamen-Mustern. Wenn mehrere Regeln zutreffen, gewinnt die mit höherer Priorität.",
+      "text": "Kennzeichnen Sie Aktivitäten automatisch nach Text oder Empfänger. Wenn mehrere Regeln zutreffen, gewinnt die mit höherer Priorität.",
       "load_error": "Regeln konnten nicht geladen werden.",
       "rerun": "Regeln erneut ausführen",
       "rerun_uncategorized": "Nicht kategorisierte kategorisieren",
@@ -1250,7 +1255,7 @@
       "add": "Regel hinzufügen",
       "error_title": "Regeln konnten nicht geladen werden",
       "empty_title": "Noch keine Regeln",
-      "empty_description": "Wählen Sie oben eine Länder-Vorlage, um gängige Händlerregeln zu erstellen, oder erstellen Sie eigene Regeln, um beim Import oder beim Anlegen von Aktivitäten automatisch Kategorien zuzuweisen.",
+      "empty_description": "Wählen Sie oben eine Länder-Vorlage, um Regeln für gängige Geschäfte zu erstellen, oder erstellen Sie eigene Regeln, um beim Import oder beim Anlegen von Aktivitäten automatisch Kategorien zuzuweisen.",
       "add_manually": "Regel manuell hinzufügen",
       "search_placeholder": "Nach Regelname oder Muster suchen…",
       "search_aria": "Regeln durchsuchen",
@@ -1492,6 +1497,10 @@
       "classification_write": {
         "label": "Anlageklassifizierung — anwenden/schreiben",
         "description": "Geprüfte Klassifizierungsentwürfe anwenden. Erfordert die Vorschlags-Berechtigung."
+      },
+      "market_data_configure": {
+        "label": "Eigene Kursquellen konfigurieren",
+        "description": "Öffentliche Marktdatenquellen erstellen, bearbeiten und testen. API-Schlüssel in SURfi hinterlegen."
       },
       "market_data_write": {
         "label": "Marktdaten — schreiben",
@@ -1742,7 +1751,6 @@
   "cloud_backup_hint_failed": "Das Backup konnte nicht abgeschlossen werden. Wir versuchen es automatisch erneut, oder du kannst es jetzt versuchen.",
   "cloud_backup_retry_label": "Nächster Versuch",
   "cloud_backup_retry_now": "Backup erneut versuchen",
-  "about_fork_notice": "Abspaltung von Wealthfolio (https://wealthfolio.app/). Wealthfolio ist eine Marke von Teymz Inc. SURfi steht in keiner Verbindung zum offiziellen Projekt und wird von diesem nicht unterstützt.",
   "messages": {
     "account": {
       "created": "Konto erfolgreich erstellt.",
@@ -1882,7 +1890,9 @@
       "events_onUpdateError": "Fehler bei Portfolioaktualisierungen überwachen",
       "events_onSyncStart": "Beginn der Marktdatensynchronisierung überwachen",
       "events_onSyncComplete": "Abschluss der Marktdatensynchronisierung überwachen",
-      "network_request": "Vermittelte Netzwerkanfragen senden"
+      "network_request": "Vermittelte Netzwerkanfragen senden",
+      "external-links_openExternal": "Seiten in Ihrem Browser öffnen",
+      "external-links_startRedirectFlow": "Eine Anmeldeseite öffnen und ihr Ergebnis empfangen"
     },
     "categories": {
       "accounts": {
@@ -1964,6 +1974,10 @@
       "network": {
         "name": "Netzwerkzugriff",
         "description": "Zugriff auf deklarierte externe HTTPS-Hosts über die Netzwerkvermittlung der Host-Anwendung"
+      },
+      "external-links": {
+        "name": "Externe Links",
+        "description": "Seiten in Ihrem Browser öffnen und das Ergebnis einer dort begonnenen Anmeldung empfangen, nur auf genehmigten Netzwerk-Hosts"
       }
     }
   },
@@ -1994,5 +2008,29 @@
       "internalTransfer": "Interne Übertragung",
       "notExternal": "Nicht als extern markiert"
     }
-  }
+  },
+  "backup_desktop_create_description": "Erstellen Sie eine eigenständige Sicherung Ihrer Datenbank und speichern Sie sie in einem beliebigen Ordner.",
+  "backup_web_list_title": "Datenbanksicherungen",
+  "backup_web_list_description": "SQLite-.db-Dateien, die im Datenverzeichnis von SURfi gespeichert sind.",
+  "backup_loading": "Sicherungen werden geladen...",
+  "backup_load_error": "Sicherungen konnten nicht geladen werden",
+  "backup_download_item": "{{filename}} herunterladen",
+  "backup_delete_message": "<fn>{{filename}}</fn> löschen? Diese Aktion kann nicht rückgängig gemacht werden.",
+  "backup_delete_item": "{{filename}} löschen",
+  "backup_mobile_create_description": "Erstellen Sie eine eigenständige Sicherung und wählen Sie im nativen Dateiauswahldialog ein Ziel.",
+  "backup_mobile_create_unavailable": "Der Sicherungsexport ist derzeit nur unter iOS und Desktop verfügbar.",
+  "backup_mobile_restore_unavailable": "Die Wiederherstellung ist derzeit nur unter Desktop und iOS verfügbar.",
+  "backup_desktop_note_1": "Sicherungen sind eigenständige SQLite-Datenbankdateien.",
+  "backup_desktop_note_2": "Die Wiederherstellung ersetzt ALLE aktuellen Daten durch die Sicherungsdaten.",
+  "backup_desktop_note_3": "Vor der Wiederherstellung wird automatisch eine Sicherung erstellt.",
+  "backup_desktop_note_4": "Sie werden nach der Wiederherstellung aufgefordert, die Anwendung neu zu starten.",
+  "backup_web_note_1": "Sicherungen sind SQLite-.db-Dateien, die im Datenverzeichnis von SURfi gespeichert sind.",
+  "backup_web_note_2": "Heruntergeladene Sicherungen können in der Desktop- oder iOS-App wiederhergestellt werden.",
+  "backup_web_note_3": "Zum Wiederherstellen im Web-Modus SURfi beenden, app.db durch eine Sicherungsdatei ersetzen und neu starten.",
+  "backup_web_note_4": "Erstellen Sie regelmäßig Sicherungen, besonders vor Massenimporten oder Migrationen.",
+  "backup_mobile_note_1": "Sicherungen sind eigenständige SQLite-Datenbankdateien.",
+  "backup_mobile_note_2": "Wenn Sie auf Sichern tippen, öffnet sich der native Dateiauswahldialog zum Speichern in Dateien.",
+  "backup_mobile_note_3": "Die Wiederherstellung ist unter iOS und Desktop verfügbar.",
+  "backup_mobile_note_4": "Erstellen Sie regelmäßig Sicherungen, besonders vor Massenimporten oder Migrationen.",
+  "about_fork_notice": "Abspaltung von Wealthfolio (https://wealthfolio.app/). Wealthfolio ist eine Marke von Teymz Inc. SURfi steht in keiner Verbindung zum offiziellen Projekt und wird von diesem nicht unterstützt."
 }

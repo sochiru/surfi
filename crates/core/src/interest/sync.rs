@@ -149,6 +149,8 @@ impl InterestAccrualService {
             amount: Some(planned.net()),
             status: Some(ActivityStatus::Posted),
             notes: Some(notes),
+            description: None,
+            payee: None,
             fx_rate: None,
             metadata: Some(metadata),
             needs_review: Some(false),
@@ -186,10 +188,13 @@ impl InterestAccrualService {
             amount: Some(Some(planned.net())),
             status: Some(ActivityStatus::Posted),
             needs_review: Some(false),
-            notes: Some(Self::describe(planned)),
+            notes: Some(Some(Self::describe(planned))),
+            description: None,
             fx_rate: None,
             metadata: Some(Self::metadata(planned, compounding)),
             unlink_transfer_pair_id: None,
+            unlink_transfer_group_id: None,
+            retype: false,
             split_review: None,
         }
     }

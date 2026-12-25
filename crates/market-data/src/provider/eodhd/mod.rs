@@ -294,6 +294,7 @@ impl EodhdProvider {
             date: timestamp.timestamp(),
             payment_date: Self::parse_optional_date_midnight(bar.payment_date.as_deref())
                 .map(|dt| dt.timestamp()),
+            currency: None,
         })
     }
 

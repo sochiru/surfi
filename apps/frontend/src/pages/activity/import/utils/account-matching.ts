@@ -1,11 +1,18 @@
 import type { Account } from "@/lib/types";
 
+/** What matching reads; the chat import knows accounts only by id and name. */
+type MatchableAccount = Pick<Account, "id" | "name"> & Partial<Pick<Account, "accountNumber">>;
+
 /**
  * Normalize an account identifier or label for comparison: case-insensitive,
  * trimmed, with runs of whitespace collapsed.
  */
 function normalizeAccountKey(value: string): string {
-  return value.toLowerCase().trim().replace(/\s+/g, " ");
+  return value
+    .toLowerCase()
+    .replace(/[\u2018\u2019\u02bc]/g, "'")
+    .trim()
+    .replace(/\s+/g, " ");
 }
 
 /**
@@ -23,7 +30,7 @@ function compactAccountNumber(value: string): string {
  * index. A key claimed by more than one account resolves to `null` so an
  * ambiguous CSV value is never auto-assigned.
  */
-function buildAccountIndexes(accounts: readonly Account[]) {
+function buildAccountIndexes(accounts: readonly MatchableAccount[]) {
   const byLabel = new Map<string, string | null>();
   const byCompactNumber = new Map<string, string | null>();
 
@@ -51,8 +58,9 @@ function buildAccountIndexes(accounts: readonly Account[]) {
 
 /**
  * Collect the distinct, non-blank account values a CSV column holds. Fallback
- * column arrays resolve to the first non-blank value in the row, matching how
- * mapped values are read elsewhere in the wizard.
+ * column arrays resolve to the first non-blank value in the row, and of two
+ * columns with the same name the last is read, matching how mapped values are
+ * read elsewhere in the wizard.
  */
 export function collectCsvAccountValues(
   rows: readonly string[][],
@@ -63,7 +71,7 @@ export function collectCsvAccountValues(
 
   const mappedHeaders = Array.isArray(fieldMapping) ? fieldMapping : [fieldMapping];
   const indices = mappedHeaders
-    .map((header) => headers.indexOf(header))
+    .map((header) => headers.lastIndexOf(header))
     .filter((index) => index !== -1);
   if (indices.length === 0) return [];
 
@@ -88,7 +96,7 @@ export function collectCsvAccountValues(
  */
 export function autoMatchAccountMappings(
   csvAccountValues: readonly string[],
-  accounts: readonly Account[],
+  accounts: readonly MatchableAccount[],
   accountMappings: Record<string, string> = {},
 ): Record<string, string> {
   if (csvAccountValues.length === 0 || accounts.length === 0) return accountMappings;
@@ -113,4 +121,17 @@ export function autoMatchAccountMappings(
 
   if (Object.keys(matched).length === 0) return accountMappings;
   return { ...accountMappings, ...matched };
+}
+
+/**
+ * The account mappings a template keeps. "" maps the rows that name no account
+ * to the account of the import the template was saved in: it belongs to that
+ * import, so an import into another account must not inherit it.
+ */
+export function templateAccountMappings(
+  accountMappings: Record<string, string> | undefined,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(accountMappings ?? {}).filter(([value]) => value !== ""),
+  );
 }

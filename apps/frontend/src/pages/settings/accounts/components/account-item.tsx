@@ -1,16 +1,17 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@wealthfolio/ui/components/ui/avatar";
 import { Badge } from "@wealthfolio/ui/components/ui/badge";
 import { Icons } from "@wealthfolio/ui/components/ui/icons";
 import { Skeleton } from "@wealthfolio/ui/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@wealthfolio/ui";
 import { maskAccountNumber } from "@/lib/account-number";
-import type { Account, Platform } from "@/lib/types";
+import type { Account, Institution } from "@/lib/types";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { SettingsListMedia, SettingsListRow } from "@/components/settings-list";
+import { LogoAvatar } from "@/components/logo-avatar";
+import { SettingsListRow } from "@/components/settings-list";
+import { getAccountTypeIcon } from "@/lib/account-type-icons";
+import { useAccountImage } from "@/lib/entity-image-registry";
 import { AccountOperations } from "./account-operations";
 import { getProductType, parseAccountMeta, type CashProductType } from "@/lib/cash-product-meta";
-import { accountTypeVisual } from "@/lib/account-type-visuals";
 import { logoUrlForInstitution } from "@/lib/institutions/catalog";
 
 const productBadgeLabels: Record<CashProductType, string> = {
@@ -21,7 +22,7 @@ const productBadgeLabels: Record<CashProductType, string> = {
 
 export interface AccountItemProps {
   account: Account;
-  platform?: Platform | null;
+  platform?: Institution | null;
   onEdit: (account: Account) => void;
   onDelete: (account: Account) => void;
   onArchive: (account: Account, archive: boolean) => void;
@@ -39,34 +40,21 @@ export function AccountItem({
   const { t } = useTranslation();
   // Check if account is synced from broker (has provider_account_id set)
   const isSynced = !!account.providerAccountId;
-  const typeConfig = accountTypeVisual(account.accountType);
-  const IconComponent = typeConfig.icon;
   const productType = getProductType(account.meta);
-  const institutionLogo = logoUrlForInstitution(parseAccountMeta(account.meta).institutionId);
-  const logoSrc = (isSynced && platform?.logoUrl) || institutionLogo;
+  const catalogLogo = logoUrlForInstitution(parseAccountMeta(account.meta).institutionId);
   const maskedNumber = maskAccountNumber(account.accountNumber);
+  const uploaded = useAccountImage(account.id, account.platformId);
 
   return (
     <SettingsListRow
       inactive={!account.isActive}
       media={
-        logoSrc ? (
-          // The avatar falls back to the type icon when the logo fails to load.
-          <Avatar className="size-9 shrink-0 rounded-lg">
-            <AvatarImage
-              src={logoSrc}
-              alt={platform?.name || t("settings:accounts.platform_alt")}
-              className="bg-white object-contain p-1"
-            />
-            <AvatarFallback className={`rounded-lg ${typeConfig.bgClass}`}>
-              <IconComponent className={`size-5 ${typeConfig.iconClass}`} />
-            </AvatarFallback>
-          </Avatar>
-        ) : (
-          <SettingsListMedia className={typeConfig.bgClass}>
-            <IconComponent className={typeConfig.iconClass} />
-          </SettingsListMedia>
-        )
+        <LogoAvatar
+          src={uploaded.dataUri}
+          brokerLogo={uploaded.ref ? undefined : (platform?.logoUrl ?? catalogLogo)}
+          icon={getAccountTypeIcon(account.accountType)}
+          alt={platform?.name || t("settings:accounts.platform_alt")}
+        />
       }
       title={
         <span className="inline-flex items-center gap-1.5">

@@ -38,7 +38,6 @@ export type {
   CreateAgentAccessTokenInput,
   CreatedAgentAccessToken,
   DataExportResult,
-  EphemeralKeyPair,
   EventCallback,
   ExtractedAddon,
   FunctionPermission,
@@ -126,7 +125,7 @@ export {
   reviewActivitiesSplitEffects,
   reviewInternalTransferPairSplitEffects,
 } from "../shared/activities";
-export { parseCsv } from "./activities";
+export { interpretStatement, parseStatement } from "./activities";
 
 // Goal Commands
 export {
@@ -221,6 +220,7 @@ export {
   calculatePerformanceSummaries,
   checkHoldingsImport,
   deleteSnapshot,
+  getAccountBalances,
   getAssetHoldings,
   getAssetHoldingsScope,
   getAssetLots,
@@ -233,6 +233,7 @@ export {
   getCurrentValuation,
   getLatestValuations,
   getPortfolioAllocations,
+  getRealizedSales,
   getSnapshotByDate,
   getSnapshots,
   importHoldingsCsv,
@@ -305,6 +306,8 @@ export {
   getSpendCategories,
   isSpendingEnabled,
   listCategorizationRules,
+  previewCategorizationRule,
+  previewCategorizationRuleCounts,
   rerunCategorizationRules,
   rerunCategorizationRulesDetailed,
   SPEND_CATEGORY_KIND_TO_TAXONOMY_ID,
@@ -332,31 +335,40 @@ export {
   updateAlternativeAssetValuation,
 } from "../shared/alternative-assets";
 
-// Asset Logo Commands
+// Entity Image Commands
 export {
-  deleteAssetLogo,
-  getAssetLogo,
-  listAssetLogos,
-  upsertAssetLogo,
-} from "../shared/asset-logos";
+  deleteEntityImage,
+  getEntityImage,
+  listEntityImages,
+  setEntityImage,
+} from "../shared/entity-images";
+
+// Institution Commands
+export {
+  createInstitution,
+  deleteInstitution,
+  getInstitutions,
+  renameInstitution,
+} from "../shared/institutions";
 
 // Connect Commands (Broker + Device Sync + Auth)
 export {
   approveDeviceSyncRestore,
-  approvePairing,
   beginPairingRestore,
   cancelDeviceSyncRestore,
-  cancelPairing,
-  claimPairing,
+  cancelPairingSession,
+  claimPairingSession,
   clearDeviceSyncData,
   clearSyncSession,
   getSyncSessionStatus,
-  completePairing,
   completePairingWithTransfer,
-  confirmPairing,
-  createPairing,
   deleteDevice,
   deviceSyncCancelSnapshotUpload,
+  getDeviceSyncIdentityStatus,
+  getDeviceSyncReport,
+  dismissDeviceSyncUnresolved,
+  retryDeviceSyncUnresolved,
+  setDeviceSyncPaused,
   deviceSyncGenerateSnapshotNow,
   deviceSyncStartBackgroundEngine,
   deviceSyncStopBackgroundEngine,
@@ -367,9 +379,6 @@ export {
   getDeviceSyncState,
   getImportRuns,
   getPairingSourceStatus,
-  getPairing,
-  getPairingMessages,
-  getPlatforms,
   getSubscriptionPlans,
   getSubscriptionPlansPublic,
   getSyncedAccounts,
@@ -377,6 +386,8 @@ export {
   getUserInfo,
   listBrokerAccounts,
   listBrokerConnections,
+  pollPairingKeys,
+  pollPairingSession,
   postLoginBootstrap,
   listDevices,
   reinitializeDeviceSync,
@@ -385,6 +396,7 @@ export {
   retryDeviceSyncRestore,
   revokeDevice,
   startDeviceSyncRestore,
+  startPairingSession,
   storeSyncSession,
   syncBrokerData,
   syncTriggerCycle,
@@ -480,6 +492,7 @@ export {
   listenBrokerSyncStart,
   listenDatabaseRestored,
   listenDeepLink,
+  listenAddonRedirect,
   listenDeviceSyncRestore,
   getCurrentDeepLinks,
   listenFileDrop,
@@ -561,6 +574,10 @@ export {
   updateAddonNetworkApprovals,
   registerDevAddonManifest,
   unregisterDevAddonManifest,
+  registerAddonRedirectFlow,
+  pollAddonRedirectFlow,
+  releaseAddonRedirectFlow,
+  postAddonRedirectCallback,
 } from "./addons";
 
 // FIRE Planner (desktop-only — stubs throw at runtime)
@@ -572,22 +589,6 @@ export {
   runRetirementSorr,
   runRetirementStressTests,
 } from "./fire-planner";
-
-// Crypto Commands (web stubs - not available in web mode)
-export {
-  syncComputeSas,
-  syncComputeSharedSecret,
-  syncDecrypt,
-  syncDeriveDek,
-  syncDeriveSessionKey,
-  syncEncrypt,
-  syncGenerateDeviceId,
-  syncGenerateKeypair,
-  syncGeneratePairingCode,
-  syncGenerateRootKey,
-  syncHashPairingCode,
-  syncHmacSha256,
-} from "./crypto";
 
 export {
   cloudBackupAction,

@@ -12,6 +12,7 @@ pub mod connect_config;
 pub mod constants;
 pub mod custom_provider;
 pub mod dividends;
+pub mod entity_images;
 pub mod errors;
 pub mod events;
 pub mod exports;
