@@ -150,6 +150,7 @@ pub struct DividendSyncService {
 }
 
 impl DividendSyncService {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         settings: Arc<dyn SettingsServiceTrait>,
         accounts: Arc<dyn AccountServiceTrait>,
