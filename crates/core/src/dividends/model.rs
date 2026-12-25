@@ -1,5 +1,6 @@
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// Core-generated market-data dividends.
 pub const SOURCE_SYSTEM: &str = "MARKET_DATA_DIVIDEND";
@@ -17,8 +18,9 @@ pub struct DividendSyncResult {
     pub skipped_duplicates: usize,
     pub accounts: Vec<DividendSyncAccountResult>,
     pub errors: Vec<String>,
-    /// Net cash booked across all created activities (gross − tax), for toast UX.
-    pub net_cash_added: String,
+    /// Net cash booked across all created activities (gross − tax) per booking
+    /// currency, for toast UX.
+    pub net_cash_added: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

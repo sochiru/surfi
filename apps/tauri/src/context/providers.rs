@@ -623,6 +623,7 @@ async fn build_context(
             holdings_service.clone(),
             quote_service.clone(),
             snapshot_service.clone(),
+            fx_service.clone(),
             base_currency.clone(),
         ));
 

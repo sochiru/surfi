@@ -1,10 +1,10 @@
 use async_trait::async_trait;
 use chrono::{Datelike, NaiveDate, TimeZone, Utc};
 use futures::StreamExt;
-use log::info;
+use log::{info, warn};
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 
 use super::model::{
@@ -24,6 +24,7 @@ use crate::activities::{
     ACTIVITY_TYPE_SELL, ACTIVITY_TYPE_SPLIT, ACTIVITY_TYPE_TRANSFER_IN, ACTIVITY_TYPE_TRANSFER_OUT,
 };
 use crate::errors::{Error, Result};
+use crate::fx::FxServiceTrait;
 use crate::portfolio::holdings::{Holding, HoldingType, HoldingsServiceTrait};
 use crate::portfolio::snapshot::SnapshotServiceTrait;
 use crate::quotes::{FetchDividendsParams, QuoteServiceTrait};
@@ -41,6 +42,75 @@ type FetchedDividends = HashMap<String, std::result::Result<Vec<DividendEvent>, 
 
 /// (asset_id, mic, symbol, currency, preferred_provider)
 type HoldingSymbolParts = (String, Option<String>, String, String, Option<String>);
+
+/// Currency to book a dividend in: the one the provider states, or the asset's.
+/// `None` when the two differ and no exchange rate links them yet; the pair is
+/// then registered so that a later sync has one.
+async fn booking_currency(
+    fx: &dyn FxServiceTrait,
+    stated: Option<&str>,
+    asset_ccy: &str,
+    date: NaiveDate,
+) -> Option<String> {
+    let currency = stated.unwrap_or(asset_ccy);
+    if currency == asset_ccy
+        || fx
+            .get_exchange_rate_for_date(currency, asset_ccy, date)
+            .is_ok()
+    {
+        return Some(currency.to_string());
+    }
+    if let Err(e) = fx.register_currency_pair(currency, asset_ccy).await {
+        warn!("Failed to register FX pair {currency}/{asset_ccy}: {e}");
+    }
+    None
+}
+
+/// `amount` of `from` stated in `to`, with the currency it ends up in. Without
+/// an exchange rate it keeps its own currency rather than a wrong label.
+fn in_currency(
+    fx: &dyn FxServiceTrait,
+    amount: Decimal,
+    from: &str,
+    to: &str,
+    date: NaiveDate,
+) -> (Decimal, String) {
+    match fx.convert_currency_for_date(amount, from, to, date) {
+        Ok(converted) => (converted, to.to_string()),
+        Err(_) => (amount, from.to_string()),
+    }
+}
+
+/// Per-share history to project from, in the currency of the latest dividend.
+/// Staying in the payout currency means a missing exchange rate to the asset's
+/// currency can't drop payments and hide or distort the cadence.
+fn projection_history(
+    fx: &dyn FxServiceTrait,
+    dividends: &[DividendEvent],
+    asset_ccy: &str,
+) -> (Vec<(NaiveDate, Decimal)>, String) {
+    let payout_ccy = dividends
+        .iter()
+        .max_by_key(|div| div.date)
+        .and_then(|div| div.currency.as_deref())
+        .unwrap_or(asset_ccy);
+    let history = dividends
+        .iter()
+        .filter_map(|div| {
+            let ex_date = DividendSyncService::ex_date_from_unix(div.date)?;
+            let (per_share, currency) = in_currency(
+                fx,
+                Decimal::from_f64_retain(div.amount)?,
+                div.currency.as_deref().unwrap_or(asset_ccy),
+                payout_ccy,
+                ex_date,
+            );
+            // Amounts in two currencies with no rate between them can't be averaged.
+            (currency == payout_ccy).then_some((ex_date, per_share))
+        })
+        .collect();
+    (history, payout_ccy.to_string())
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -75,10 +145,12 @@ pub struct DividendSyncService {
     holdings: Arc<dyn HoldingsServiceTrait>,
     quotes: Arc<dyn QuoteServiceTrait>,
     snapshots: Arc<dyn SnapshotServiceTrait>,
+    fx: Arc<dyn FxServiceTrait>,
     base_currency: Arc<std::sync::RwLock<String>>,
 }
 
 impl DividendSyncService {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         settings: Arc<dyn SettingsServiceTrait>,
         accounts: Arc<dyn AccountServiceTrait>,
@@ -86,6 +158,7 @@ impl DividendSyncService {
         holdings: Arc<dyn HoldingsServiceTrait>,
         quotes: Arc<dyn QuoteServiceTrait>,
         snapshots: Arc<dyn SnapshotServiceTrait>,
+        fx: Arc<dyn FxServiceTrait>,
         base_currency: Arc<std::sync::RwLock<String>>,
     ) -> Self {
         Self {
@@ -95,6 +168,7 @@ impl DividendSyncService {
             holdings,
             quotes,
             snapshots,
+            fx,
             base_currency,
         }
     }
@@ -408,7 +482,7 @@ impl DividendSyncService {
         };
         let mut creates: Vec<NewActivity> = Vec::new();
         let mut batch_keys: HashSet<String> = HashSet::new();
-        let mut net_cash = Decimal::ZERO;
+        let mut net_cash: BTreeMap<String, Decimal> = BTreeMap::new();
         let today = Utc::now().date_naive();
 
         // Resolve holdings for every enabled account first so provider history
@@ -518,11 +592,31 @@ impl DividendSyncService {
                         continue;
                     }
 
+                    let Some(currency) = booking_currency(
+                        self.fx.as_ref(),
+                        div.currency.as_deref(),
+                        &ccy,
+                        activity_date,
+                    )
+                    .await
+                    else {
+                        let stated = div.currency.as_deref().unwrap_or_default();
+                        let message = format!(
+                            "Skipped {symbol} ({}): no {stated}/{ccy} exchange rate yet, so its {stated} dividends weren't booked. They are retried on the next sync.",
+                            account.name
+                        );
+                        if !result.errors.contains(&message) {
+                            result.errors.push(message);
+                        }
+                        result.skipped += 1;
+                        continue;
+                    };
+
                     let per_share = Decimal::from_f64_retain(div.amount).unwrap_or(Decimal::ZERO);
                     let gross = shares * per_share;
                     let tax = (gross * tax_rate).round_dp(2);
                     let net = gross - tax;
-                    net_cash += net;
+                    *net_cash.entry(currency.clone()).or_default() += net;
 
                     let metadata = serde_json::json!({
                         "auto_generated": true,
@@ -563,7 +657,7 @@ impl DividendSyncService {
                         activity_date: activity_ymd.clone(),
                         quantity: Some(shares),
                         unit_price: Some(per_share),
-                        currency: ccy.clone(),
+                        currency,
                         fee: Some(Decimal::ZERO),
                         tax: Some(tax),
                         amount: Some(net),
@@ -605,14 +699,14 @@ impl DividendSyncService {
             for err in save.errors {
                 result.errors.push(err.message);
             }
-            info!(
-                "Dividend sync created {} activities (net cash ≈ {})",
-                result.created, net_cash
-            );
+            info!("Dividend sync created {} activities", result.created);
         }
 
         let _ = self.save_settings(&settings).await;
-        result.net_cash_added = net_cash.round_dp(2).to_string();
+        result.net_cash_added = net_cash
+            .into_iter()
+            .map(|(currency, net)| (currency, net.round_dp(2).to_string()))
+            .collect();
         Ok(result)
     }
 }
@@ -688,16 +782,23 @@ impl DividendSyncServiceTrait for DividendSyncService {
 
             for a in &posted {
                 let date = Self::activity_date(a);
-                let symbol = holdings
+                let instrument = holdings
                     .iter()
                     .find(|h| h.instrument.as_ref().map(|i| i.id.as_str()) == a.asset_id.as_deref())
-                    .and_then(|h| h.instrument.as_ref().map(|i| i.symbol.clone()))
-                    .unwrap_or_else(|| {
-                        a.asset_id
-                            .as_deref()
-                            .and_then(|id| id.split(':').nth(1).map(str::to_string))
-                            .unwrap_or_else(|| "?".into())
-                    });
+                    .and_then(|h| h.instrument.as_ref());
+                let amount = a.amount.unwrap_or(Decimal::ZERO);
+                let (display_amount, currency) = match instrument {
+                    Some(i) => {
+                        in_currency(self.fx.as_ref(), amount, &a.currency, &i.currency, date)
+                    }
+                    None => (amount, a.currency.clone()),
+                };
+                let symbol = instrument.map(|i| i.symbol.clone()).unwrap_or_else(|| {
+                    a.asset_id
+                        .as_deref()
+                        .and_then(|id| id.split(':').nth(1).map(str::to_string))
+                        .unwrap_or_else(|| "?".into())
+                });
 
                 events.push(DividendCalendarEvent {
                     id: format!("posted-{}", a.id),
@@ -705,8 +806,8 @@ impl DividendSyncServiceTrait for DividendSyncService {
                     symbol,
                     account_id: account.id.clone(),
                     account_name: account.name.clone(),
-                    display_amount: a.amount.unwrap_or(Decimal::ZERO),
-                    currency: a.currency.clone(),
+                    display_amount,
+                    currency,
                     kind: DividendCalendarEventKind::Posted,
                     activity_id: Some(a.id.clone()),
                     notes: Some(if is_auto_dividend_source(a.source_system.as_deref()) {
@@ -784,7 +885,13 @@ impl DividendSyncServiceTrait for DividendSyncService {
                         continue;
                     }
                     let per_share = Decimal::from_f64_retain(div.amount).unwrap_or(Decimal::ZERO);
-                    let est = shares * per_share;
+                    let (est, currency) = in_currency(
+                        self.fx.as_ref(),
+                        shares * per_share,
+                        div.currency.as_deref().unwrap_or(&ccy),
+                        &ccy,
+                        activity_date,
+                    );
 
                     events.push(DividendCalendarEvent {
                         id: format!(
@@ -799,7 +906,7 @@ impl DividendSyncServiceTrait for DividendSyncService {
                         account_id: account.id.clone(),
                         account_name: account.name.clone(),
                         display_amount: est,
-                        currency: ccy.clone(),
+                        currency,
                         kind: if is_upcoming {
                             DividendCalendarEventKind::UpcomingEstimated
                         } else {
@@ -826,29 +933,28 @@ impl DividendSyncServiceTrait for DividendSyncService {
                 if announced_upcoming {
                     continue;
                 }
-                let history: Vec<(NaiveDate, Decimal)> = dividends
-                    .iter()
-                    .filter_map(|div| {
-                        Some((
-                            Self::ex_date_from_unix(div.date)?,
-                            Decimal::from_f64_retain(div.amount)?,
-                        ))
-                    })
-                    .collect();
+                let (history, payout_ccy) = projection_history(self.fx.as_ref(), &dividends, &ccy);
 
                 for projected in project_future_dividends(
                     &history,
                     now,
                     now + chrono::Duration::days(PROJECTION_HORIZON_DAYS),
                 ) {
+                    let (display_amount, currency) = in_currency(
+                        self.fx.as_ref(),
+                        current_qty * projected.per_share,
+                        &payout_ccy,
+                        &ccy,
+                        now,
+                    );
                     events.push(DividendCalendarEvent {
                         id: format!("projected-{}-{}-{}", account.id, symbol, projected.ex_date),
                         date: projected.ex_date.format("%Y-%m-%d").to_string(),
                         symbol: symbol.clone(),
                         account_id: account.id.clone(),
                         account_name: account.name.clone(),
-                        display_amount: current_qty * projected.per_share,
-                        currency: ccy.clone(),
+                        display_amount,
+                        currency,
                         kind: DividendCalendarEventKind::UpcomingEstimated,
                         activity_id: None,
                         notes: Some("Projected from past cadence".into()),
@@ -895,7 +1001,7 @@ impl DividendSyncServiceTrait for DividendSyncService {
         }
 
         let norm = Self::normalize_symbol(&symbol);
-        let filtered: Vec<_> = self
+        let mut filtered: Vec<_> = self
             .build_calendar_events()
             .await?
             .into_iter()
@@ -912,13 +1018,26 @@ impl DividendSyncServiceTrait for DividendSyncService {
             }
         }
 
+        for event in &mut filtered {
+            if let Ok(date) = NaiveDate::parse_from_str(&event.date, "%Y-%m-%d") {
+                (event.display_amount, event.currency) = in_currency(
+                    self.fx.as_ref(),
+                    event.display_amount,
+                    &event.currency,
+                    &currency,
+                    date,
+                );
+            }
+        }
+
         let now = Utc::now().date_naive();
         let year_start = NaiveDate::from_ymd_opt(now.year(), 1, 1).unwrap_or(now);
         let ttm_start = now - chrono::Duration::days(365);
         let mut ytd = Decimal::ZERO;
         let mut ttm = Decimal::ZERO;
         for e in &filtered {
-            if e.kind != DividendCalendarEventKind::Posted {
+            // An amount with no exchange rate can't be part of the total.
+            if e.kind != DividendCalendarEventKind::Posted || e.currency != currency {
                 continue;
             }
             if let Ok(d) = NaiveDate::parse_from_str(&e.date, "%Y-%m-%d") {
@@ -945,6 +1064,8 @@ impl DividendSyncServiceTrait for DividendSyncService {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::fx::{ExchangeRate, NewExchangeRate};
+    use std::sync::Mutex;
 
     type Svc = DividendSyncService;
 
@@ -955,5 +1076,153 @@ mod tests {
         assert!(!Svc::listing_is_ambiguous(Some(PSE_MIC), "PHP"));
         assert!(!Svc::listing_is_ambiguous(None, "USD"));
         assert!(!Svc::listing_is_ambiguous(None, "usd"));
+    }
+
+    /// Knows only the rates it is given, and records the pairs it is asked for.
+    #[derive(Default)]
+    struct Rates {
+        known: Vec<(&'static str, &'static str, Decimal)>,
+        registered: Mutex<Vec<(String, String)>>,
+    }
+
+    #[async_trait]
+    impl FxServiceTrait for Rates {
+        fn get_exchange_rate_for_date(
+            &self,
+            from: &str,
+            to: &str,
+            _: NaiveDate,
+        ) -> Result<Decimal> {
+            self.known
+                .iter()
+                .find(|(f, t, _)| *f == from && *t == to)
+                .map(|(_, _, rate)| *rate)
+                .ok_or_else(|| Error::Unexpected("no rate".into()))
+        }
+        fn convert_currency_for_date(
+            &self,
+            amount: Decimal,
+            from: &str,
+            to: &str,
+            date: NaiveDate,
+        ) -> Result<Decimal> {
+            if from == to {
+                return Ok(amount);
+            }
+            Ok(amount * self.get_exchange_rate_for_date(from, to, date)?)
+        }
+        async fn register_currency_pair(&self, from: &str, to: &str) -> Result<()> {
+            self.registered
+                .lock()
+                .expect("not poisoned")
+                .push((from.to_string(), to.to_string()));
+            Ok(())
+        }
+
+        fn initialize(&self) -> Result<()> {
+            unimplemented!()
+        }
+        fn get_historical_rates(&self, _: &str, _: &str, _: i64) -> Result<Vec<ExchangeRate>> {
+            unimplemented!()
+        }
+        fn get_latest_exchange_rate(&self, _: &str, _: &str) -> Result<Decimal> {
+            unimplemented!()
+        }
+        fn convert_currency(&self, _: Decimal, _: &str, _: &str) -> Result<Decimal> {
+            unimplemented!()
+        }
+        fn get_latest_exchange_rates(&self) -> Result<Vec<ExchangeRate>> {
+            unimplemented!()
+        }
+        async fn add_exchange_rate(&self, _: NewExchangeRate) -> Result<ExchangeRate> {
+            unimplemented!()
+        }
+        async fn update_exchange_rate(&self, _: &str, _: &str, _: Decimal) -> Result<ExchangeRate> {
+            unimplemented!()
+        }
+        async fn delete_exchange_rate(&self, _: &str) -> Result<()> {
+            unimplemented!()
+        }
+        async fn register_currency_pair_manual(&self, _: &str, _: &str) -> Result<()> {
+            unimplemented!()
+        }
+        async fn ensure_fx_pairs(&self, _: Vec<(String, String)>) -> Result<()> {
+            unimplemented!()
+        }
+    }
+
+    fn day() -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, 3, 2).expect("valid date")
+    }
+
+    #[tokio::test]
+    async fn books_in_the_currency_the_provider_states() {
+        let fx = Rates {
+            known: vec![("USD", "GBP", Decimal::new(8, 1))],
+            ..Default::default()
+        };
+        // USD paid on an asset priced in pounds stays USD.
+        let usd = booking_currency(&fx, Some("USD"), "GBP", day()).await;
+        assert_eq!(usd.as_deref(), Some("USD"));
+        // Pence are already pounds by the time a provider dividend gets here,
+        // and a provider that names no currency means the asset's own.
+        for stated in [Some("GBP"), None] {
+            let booked = booking_currency(&fx, stated, "GBP", day()).await;
+            assert_eq!(booked.as_deref(), Some("GBP"));
+        }
+        assert!(fx.registered.lock().expect("not poisoned").is_empty());
+    }
+
+    #[tokio::test]
+    async fn waits_for_an_exchange_rate_and_asks_for_one() {
+        let fx = Rates::default();
+        assert_eq!(booking_currency(&fx, Some("USD"), "GBP", day()).await, None);
+        assert_eq!(
+            *fx.registered.lock().expect("not poisoned"),
+            vec![("USD".to_string(), "GBP".to_string())]
+        );
+    }
+
+    #[test]
+    fn converts_to_the_asset_currency_or_keeps_the_original_label() {
+        let fx = Rates {
+            known: vec![("USD", "GBP", Decimal::new(8, 1))],
+            ..Default::default()
+        };
+        let ten = Decimal::from(10);
+        assert_eq!(
+            in_currency(&fx, ten, "USD", "GBP", day()),
+            (Decimal::from(8), "GBP".to_string())
+        );
+        assert_eq!(
+            in_currency(&fx, ten, "EUR", "GBP", day()),
+            (ten, "EUR".to_string())
+        );
+    }
+
+    #[test]
+    fn projects_foreign_dividends_without_an_exchange_rate() {
+        let dividends: Vec<DividendEvent> = [(2025, 9), (2025, 12), (2026, 3)]
+            .into_iter()
+            .map(|(year, month)| DividendEvent {
+                amount: 0.5,
+                date: Utc
+                    .with_ymd_and_hms(year, month, 2, 0, 0, 0)
+                    .single()
+                    .expect("valid date")
+                    .timestamp(),
+                payment_date: None,
+                currency: Some("USD".into()),
+            })
+            .collect();
+
+        let (history, currency) = projection_history(&Rates::default(), &dividends, "GBP");
+
+        assert_eq!(currency, "USD");
+        assert_eq!(history.len(), 3);
+        let projected =
+            project_future_dividends(&history, day(), day() + chrono::Duration::days(365));
+        assert!(!projected.is_empty());
+        assert!(projected.iter().all(|p| p.per_share == Decimal::new(5, 1)));
     }
 }

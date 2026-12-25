@@ -24,6 +24,7 @@ import {
 } from "@wealthfolio/ui/components/ui/table";
 import { EmptyPlaceholder } from "@wealthfolio/ui/components/ui/empty-placeholder";
 import { TickerAvatar } from "@/components/ticker-avatar";
+import { HoldingPhoneRowContent } from "@/pages/holdings/components/holding-phone-row";
 import type {
   DividendPayerRow,
   DividendPayersSummary,
@@ -213,26 +214,16 @@ function PayerListNarrow({ rows, currency }: { rows: DividendPayerRow[]; currenc
     <ul className="divide-border divide-y xl:hidden">
       {rows.map((row) => (
         <li key={row.symbol} className="space-y-3 py-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <TickerAvatar symbol={row.symbol} className="size-7 shrink-0" />
-              <div className="min-w-0 leading-tight">
-                <p className="truncate text-sm font-semibold">
-                  <bdi>{row.symbol}</bdi>
-                </p>
-                <p className="text-muted-foreground truncate text-xs">
-                  <AccountLine row={row} />
-                </p>
-              </div>
-            </div>
-            <div className="shrink-0">
-              <ChangeCell row={row} />
-            </div>
+          <div className="flex items-center gap-2.5">
+            <HoldingPhoneRowContent
+              avatar={<TickerAvatar symbol={row.symbol} className="size-7 shrink-0" />}
+              title={row.symbol}
+              subtitle={<AccountLine row={row} />}
+              value={<PrivacyAmount value={row.received} currency={currency} />}
+              performance={<ChangeCell row={row} />}
+            />
           </div>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
-            <NarrowField label="Received">
-              <PrivacyAmount value={row.received} currency={currency} />
-            </NarrowField>
             <NarrowField label="Share">
               <div className="flex items-center gap-2">
                 <div className="bg-secondary h-1.5 min-w-0 flex-1 overflow-hidden rounded-full">

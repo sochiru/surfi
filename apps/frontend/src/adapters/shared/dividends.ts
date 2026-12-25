@@ -40,7 +40,8 @@ export interface DividendSyncResult {
   skippedDuplicates: number;
   accounts: DividendSyncAccountResult[];
   errors: string[];
-  netCashAdded: string;
+  /** Net amount booked, keyed by currency. */
+  netCashAdded: Record<string, string>;
 }
 
 export interface AssetDividendView {
