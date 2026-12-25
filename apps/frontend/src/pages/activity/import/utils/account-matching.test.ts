@@ -41,6 +41,16 @@ describe("collectCsvAccountValues", () => {
     ]);
   });
 
+  it("reads the last of two columns with the same name, as the import does", () => {
+    expect(
+      collectCsvAccountValues(
+        [["2024-01-01", "Retirement", "Trading Account"]],
+        ["Date", "Account", "Account"],
+        "Account",
+      ),
+    ).toEqual(["Trading Account"]);
+  });
+
   it("returns nothing when the column is unmapped or missing", () => {
     expect(collectCsvAccountValues(rows, headers, undefined)).toEqual([]);
     expect(collectCsvAccountValues(rows, headers, "Portfolio")).toEqual([]);
@@ -48,9 +58,34 @@ describe("collectCsvAccountValues", () => {
 });
 
 describe("autoMatchAccountMappings", () => {
+  const maya = { id: "maya-1", name: "Maya Savings" };
+
+  it("maps a unique account name, whatever its case, without other account details", () => {
+    expect(autoMatchAccountMappings(["Maya Savings"], [maya])).toEqual({
+      "Maya Savings": "maya-1",
+    });
+    expect(autoMatchAccountMappings(["maya savings"], [maya])).toEqual({
+      "maya savings": "maya-1",
+    });
+  });
+
+  it("leaves a name two accounts share unassigned", () => {
+    expect(autoMatchAccountMappings(["Maya Savings"], [maya, { ...maya, id: "maya-2" }])).toEqual(
+      {},
+    );
+  });
+
   it("matches account names regardless of case and spacing", () => {
     expect(autoMatchAccountMappings(["  trading   account "], accounts, {})).toEqual({
       "trading   account": "acc-1",
+    });
+  });
+
+  it("matches names whose apostrophes differ only in style", () => {
+    const owned = [makeAccount({ id: "acc-401k", name: "Wife\u2019s 401k" })];
+
+    expect(autoMatchAccountMappings(["Wife's 401k"], owned, {})).toEqual({
+      "Wife's 401k": "acc-401k",
     });
   });
 

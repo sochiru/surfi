@@ -53,13 +53,13 @@ describe("activity import profiles", () => {
     const cash = getActivityImportProfileForAccountType(AccountType.CASH);
 
     expect(getActivityTypeLabelForImportProfile(ActivityType.WITHDRAWAL, creditCard)).toBe(
-      "Charge",
+      "Purchase",
     );
     expect(getActivityTypeLabelForImportProfile(ActivityType.TRANSFER_IN, creditCard)).toBe(
       "Payment",
     );
     expect(getActivityTypeLabelForImportProfile(ActivityType.TRANSFER_OUT, creditCard)).toBe(
-      "Balance Transfer / Cash Advance",
+      "Cash Advance / Balance Transfer",
     );
     expect(getActivityTypeLabelForImportProfile(ActivityType.WITHDRAWAL, cash)).toBe("Withdrawal");
   });
@@ -135,20 +135,20 @@ describe("activity import profiles", () => {
     expect(profile).toBe(getActivityImportProfileForAccountType(AccountType.CREDIT_CARD));
   });
 
-  it("infers a profile from a unique CSV account name without an explicit mapping", () => {
+  it("reads the last of two account columns with the same name, as the import does", () => {
     const profile = getActivityImportProfileForImportContext({
       accounts: [
-        { id: "brokerage-1", name: "Brokerage", accountType: AccountType.SECURITIES },
-        { id: "maya-1", name: "Maya Savings", accountType: AccountType.CASH },
+        { id: "brokerage-1", accountType: AccountType.SECURITIES },
+        { id: "card-1", accountType: AccountType.CREDIT_CARD },
       ],
-      headers: ["date", "account", "activityType", "amount"],
-      parsedRows: [["2024-01-15", "Maya Savings", "DEPOSIT", "1000"]],
+      headers: ["Date", "Account", "Merchant", "Amount", "Account"],
+      parsedRows: [["2024-01-15", "brokerage-1", "Starbucks", "12.50", "card-1"]],
       fieldMappings: {
-        [ImportFormat.ACCOUNT]: "account",
+        [ImportFormat.ACCOUNT]: "Account",
       },
     });
 
-    expect(profile).toBe(getActivityImportProfileForAccountType(AccountType.CASH));
+    expect(profile).toBe(getActivityImportProfileForAccountType(AccountType.CREDIT_CARD));
   });
 
   it("keeps transaction defaults when merging an old template for a credit card account", () => {

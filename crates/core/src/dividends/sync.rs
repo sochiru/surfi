@@ -569,6 +569,8 @@ impl DividendSyncService {
                         amount: Some(net),
                         status: Some(ActivityStatus::Posted),
                         notes: Some("Auto-created from market dividend history".into()),
+                        description: None,
+                        payee: None,
                         fx_rate: None,
                         metadata: Some(metadata.to_string()),
                         needs_review: Some(false),

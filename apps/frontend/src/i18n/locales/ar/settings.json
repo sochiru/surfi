@@ -66,13 +66,19 @@
     "mode_switch_checklist_recorded": "تم تسجيل جميع عمليات الشراء والبيع والإيداع والسحب",
     "mode_switch_checklist_title": "تأكد من اكتمال معاملاتك",
     "mode_switch_confirm": "التبديل إلى المعاملات",
-    "mode_switch_description": "ستتم إعادة بناء قيمة حسابك وسجل أدائه بالكامل من المعاملات. وستُحذف لقطات الحيازات الحالية.",
+    "mode_switch_description": "ستتم إعادة بناء قيمة حسابك وسجل أدائه بالكامل من المعاملات. وتُحفظ لقطات الحيازات الحالية لكنها لا تُستخدم ما دام الحساب يتتبع المعاملات، وتُستخدم مجددًا عند العودة إلى وضع الحيازات.",
+    "form_institution_none": "بدون مؤسسة",
+    "form_institution_new": "مؤسسة جديدة…",
+    "form_institution_add": "إضافة",
+    "form_institution_synced": "يحددها الوسيط المتصل.",
+    "form_institution_create_failed": "تعذر إنشاء المؤسسة.",
+    "form_institution_hint": "يظهر شعارها لهذا الحساب عندما لا يكون له شعار خاص به.",
     "form_fixed_income_product_aria": "نوع منتج الدخل الثابت",
     "form_fixed_income_product_description": "اضبط الفائدة أو التوزيعات المُنشأة تلقائيًا لهذا الحساب.",
     "form_fixed_income_product_label": "منتج دخل ثابت",
     "form_institution_custom": "مخصص",
     "form_institution_description": "اختر بنكًا للبدء من منتجاته، أو مخصص لحساب نقدي عام.",
-    "form_institution_label": "المؤسسة",
+    "form_institution_label": "منتج مصرفي",
     "form_institution_product_description": "الأسعار معبأة مسبقًا ويمكن تعديلها بالكامل.",
     "form_institution_product_label": "المنتج",
     "form_product_goal": "وعاء هدف",
@@ -80,11 +86,29 @@
     "form_product_mp2": "MP2",
     "form_product_none": "بلا"
   },
+  "institutions": {
+    "title": "المؤسسات",
+    "description": "البنوك وشركات الوساطة التي توجد لديها حساباتك.",
+    "add": "إضافة مؤسسة",
+    "edit": "تعديل المؤسسة",
+    "manage": "إدارة المؤسسات",
+    "connected": "متصلة",
+    "actions": "إجراءات {{name}}",
+    "name_taken": "توجد مؤسسة أخرى بهذا الاسم.",
+    "save_failed": "تعذر حفظ المؤسسة.",
+    "load_failed": "تعذر تحميل المؤسسات.",
+    "empty_title": "لا توجد مؤسسات بعد",
+    "empty_description": "أضف البنوك وشركات الوساطة التي تستخدمها، ثم اخترها في حساباتك.",
+    "delete_title": "حذف {{name}}؟",
+    "delete_description": "تبقى حساباتها بدون مؤسسة، ويُحذف شعارها أيضًا.",
+    "delete_failed": "تعذر حذف المؤسسة."
+  },
   "accounts_add_aria": "إضافة حساب",
   "accounts_add_button": "إضافة حساب",
   "accounts_add_first": "أضف حسابًا",
   "accounts_connect_account": "ربط حساب",
   "accounts_delete_description": "لا يمكن التراجع عن هذا الإجراء.",
+  "accounts_broker_delete_description": "ستعيد مزامنة الوسيط إضافة هذا الحساب مع السجل الذي يوفره الوسيط. لإزالته نهائيًا، استبعده من المزامنة في Connect.",
   "accounts_delete_title": "هل أنت متأكد من أنك تريد حذف هذا الحساب والأنشطة المرتبطة به؟",
   "accounts_description": "إدارة حسابات الاستثمار والادخار الخاصة بك.",
   "accounts_empty_description": "ليس لديك أي حساب بعد. ابدأ بإضافة حساباتك الاستثمارية.",
@@ -428,6 +452,10 @@
         "description": "قراءة الحيازات والمراكز وقيمة المحفظة.",
         "label": "الحيازات والقيمة (قراءة)"
       },
+      "market_data_configure": {
+        "label": "إعداد مصادر الأسعار المخصصة",
+        "description": "إنشاء مصادر بيانات السوق العامة وتعديلها واختبارها. أعدّ مفاتيح API في SURfi."
+      },
       "market_data_write": {
         "description": "حفظ الأسعار التي تمت مراجعتها (عروض الأسعار)، وتحديث سجل أسعار الأصل أو استبداله، وتغيير طريقة تسعير الأصل: الرمز أو البورصة أو عملة التسعير أو وضع التسعير أو مزود البيانات. يتطلب نطاق قراءة الحيازات.",
         "label": "بيانات السوق — كتابة"
@@ -524,6 +552,8 @@
   "appearance_theme_required": "يرجى اختيار سمة.",
   "appearance_theme_title": "السمة",
   "auto_update_description": "عند التفعيل، سيتحقق Wealthfolio تلقائيًا من وجود تحديثات عند بدء تشغيل التطبيق. لا يزال بإمكانك التحقق من التحديثات يدويًا من قائمة المساعدة.",
+  "return_method_title": "طريقة حساب العائد",
+  "return_method_description": "اختر العائد المعروض في لوحة المعلومات وحساباتك وصفحة الأداء.",
   "auto_update_enable": "تفعيل التحقق التلقائي من التحديثات",
   "auto_update_error_description": "تعذّر تحديث إعدادات التحديث التلقائي. يرجى المحاولة مرة أخرى.",
   "auto_update_title": "التحديثات التلقائية",
@@ -1176,6 +1206,8 @@
     "form_invalid_fields": "حقل واحد أو أكثر غير صالح.",
     "from": "من",
     "headers_auth": "الترويسات والمصادقة (اختياري)",
+    "credential_header": "قيمة {{header}}",
+    "credential_header_help": "احفظ مفتاح API أو قيمة الترويسة كاملة (مثل Bearer متبوعًا بالمفتاح). اختبر المصدر هنا ثم فعّل المزود في بيانات السوق.",
     "headers_secret_help": "أضف البادئة __SECRET__ إلى القيم السرية لتشفيرها.",
     "hide_api_key": "إخفاء مفتاح API",
     "historical": "تاريخي",
@@ -1706,8 +1738,8 @@
       "text": "إدارة أنواع الأحداث والأحداث المستخدمة لوضع وسوم على المعاملات النقدية.",
       "type_actions": "إجراءات نوع الحدث"
     },
-    "import_csv": "استيراد CSV",
-    "import_prompt": "هل لديك ملف CSV من بطاقة ائتمان أو بنك؟ استورد الأنشطة السابقة لتزويد أداة التتبع بالبيانات.",
+    "import_csv": "استيراد من ملف",
+    "import_prompt": "هل لديك ملف CSV أو Excel من بطاقة ائتمان أو بنك؟ استورد الأنشطة السابقة لتزويد أداة التتبع بالبيانات.",
     "module": {
       "account_count_few": "{{count}} حسابات",
       "account_count_many": "{{count}} حسابًا",
@@ -1778,7 +1810,7 @@
       "add": "إضافة قاعدة",
       "add_manually": "إضافة قاعدة يدويًا",
       "clear_filters": "مسح عوامل التصفية",
-      "empty_description": "اختر إعدادًا مسبقًا لدولة من الأعلى لإضافة قواعد شائعة للتجار، أو أنشئ قواعدك الخاصة لتعيين الفئات تلقائيًا أثناء الاستيراد أو عند إنشاء نشاط.",
+      "empty_description": "اختر إعدادًا مسبقًا لدولة من الأعلى لإضافة قواعد شائعة للأنشطة التجارية، أو أنشئ قواعدك الخاصة لتعيين الفئات تلقائيًا أثناء الاستيراد أو عند إنشاء نشاط.",
       "empty_title": "لا توجد قواعد بعد",
       "error_title": "تعذّر تحميل القواعد",
       "filter_all": "الكل",
@@ -1796,11 +1828,11 @@
       "rerun_uncategorized_desc": "تطبيق القواعد على الأنشطة غير المصنّفة فقط. آمن — لن يستبدل أي شيء.",
       "search_aria": "البحث في القواعد",
       "search_placeholder": "ابحث باسم القاعدة أو النمط…",
-      "text": "وسم الأنشطة تلقائيًا وفق أنماط أسماء المعاملات. عند تطابق عدة قواعد، تُطبَّق القاعدة ذات الأولوية الأعلى."
+      "text": "وسم الأنشطة تلقائيًا وفق نصها أو المستفيد. عند تطابق عدة قواعد، تُطبَّق القاعدة ذات الأولوية الأعلى."
     },
     "rules_overview": {
-      "description": "إدارة أنماط regex التي تربط أسماء التجار بالفئات.",
-      "empty_description": "وسم المعاملات تلقائيًا وفق أنماط أسماء المعاملات.",
+      "description": "إدارة القواعد التي تَسِم المعاملات وفق نصها أو المستفيد.",
+      "empty_description": "وسم المعاملات تلقائيًا وفق نصها أو المستفيد.",
       "load_error": "تعذّر تحميل القواعد.",
       "open": "فتح القواعد",
       "open_aria": "فتح قواعد التصنيف",
@@ -1811,7 +1843,7 @@
       "title": "قواعد التصنيف"
     },
     "section_automation": "الأتمتة",
-    "section_automation_meta": "وسم الأنشطة تلقائيًا وفق أنماط أسماء المعاملات",
+    "section_automation_meta": "وسم الأنشطة تلقائيًا وفق نصها أو المستفيد",
     "section_budgets": "الميزانيات",
     "section_budgets_meta": "الخطة الشهرية الافتراضية وسلوك الترحيل",
     "section_sources": "المصادر",
@@ -2066,7 +2098,9 @@
       "events_onUpdateError": "مراقبة أخطاء تحديث المحفظة",
       "events_onSyncStart": "مراقبة بدء مزامنة السوق",
       "events_onSyncComplete": "مراقبة اكتمال مزامنة السوق",
-      "network_request": "إرسال طلبات الشبكة عبر وسيط التطبيق"
+      "network_request": "إرسال طلبات الشبكة عبر وسيط التطبيق",
+      "external-links_openExternal": "فتح الصفحات في متصفحك",
+      "external-links_startRedirectFlow": "فتح صفحة تسجيل دخول وتلقي نتيجتها"
     },
     "categories": {
       "accounts": {
@@ -2148,33 +2182,13 @@
       "network": {
         "name": "الوصول إلى الشبكة",
         "description": "الوصول إلى مضيفي HTTPS الخارجيين المصرح بهم عبر وسيط الشبكة في التطبيق المضيف"
+      },
+      "external-links": {
+        "name": "الروابط الخارجية",
+        "description": "فتح الصفحات في متصفحك وتلقي نتيجة تسجيل دخول بدأ فيه، على مضيفي الشبكة المعتمدين فقط"
       }
     }
   },
-  "about_fork_notice": "نسخة مشتقة من Wealthfolio (https://wealthfolio.app/). Wealthfolio علامة تجارية لشركة Teymz Inc. SURfi غير تابعة للمشروع الرسمي ولا معتمدة منه.",
-  "backup_delete_item": "حذف {{filename}}",
-  "backup_delete_message": "حذف <fn>{{filename}}</fn>؟ لا يمكن التراجع عن هذا الإجراء.",
-  "backup_desktop_create_description": "أنشئ نسخة احتياطية مستقلة من قاعدة بياناتك واحفظها في أي مجلد تختاره.",
-  "backup_desktop_note_1": "النسخ الاحتياطية ملفات قاعدة بيانات SQLite مستقلة.",
-  "backup_desktop_note_2": "الاستعادة تستبدل كل البيانات الحالية ببيانات النسخة الاحتياطية.",
-  "backup_desktop_note_3": "تُنشأ نسخة احتياطية تلقائيًا قبل الاستعادة.",
-  "backup_desktop_note_4": "سيُطلب منك إعادة تشغيل التطبيق بعد الاستعادة.",
-  "backup_download_item": "تنزيل {{filename}}",
-  "backup_load_error": "تعذر تحميل النسخ الاحتياطية",
-  "backup_loading": "جارٍ تحميل النسخ الاحتياطية...",
-  "backup_mobile_create_description": "أنشئ نسخة احتياطية مستقلة واختر الوجهة في منتقي الملفات الأصلي.",
-  "backup_mobile_create_unavailable": "تصدير النسخ الاحتياطية متاح حاليًا على iOS وسطح المكتب فقط.",
-  "backup_mobile_note_1": "النسخ الاحتياطية ملفات قاعدة بيانات SQLite مستقلة.",
-  "backup_mobile_note_2": "عند الضغط على النسخ الاحتياطي، يفتح منتقي الملفات الأصلي لحفظها في الملفات.",
-  "backup_mobile_note_3": "الاستعادة متاحة على iOS وسطح المكتب.",
-  "backup_mobile_note_4": "أنشئ نسخًا احتياطية بانتظام، خصوصًا قبل الاستيراد بالجملة أو الترحيل.",
-  "backup_mobile_restore_unavailable": "الاستعادة متاحة حاليًا على سطح المكتب وiOS فقط.",
-  "backup_web_list_description": "ملفات SQLite ‏.db المحفوظة في مجلد بيانات SURfi.",
-  "backup_web_list_title": "نسخ قاعدة البيانات الاحتياطية",
-  "backup_web_note_1": "النسخ الاحتياطية ملفات SQLite ‏.db محفوظة في مجلد بيانات SURfi.",
-  "backup_web_note_2": "يمكن استعادة النسخ المنزّلة في تطبيق سطح المكتب أو iOS.",
-  "backup_web_note_3": "للاستعادة في وضع الويب، أوقف SURfi واستبدل app.db بملف النسخة الاحتياطية ثم أعد التشغيل.",
-  "backup_web_note_4": "أنشئ نسخًا احتياطية بانتظام، خصوصًا قبل الاستيراد بالجملة أو الترحيل.",
   "limits_detail": {
     "back": "حدود المساهمات",
     "counted": "المساهمات المحتسبة",
@@ -2202,5 +2216,29 @@
       "internalTransfer": "تحويل داخلي",
       "notExternal": "غير محدد كتحويل خارجي"
     }
-  }
+  },
+  "about_fork_notice": "نسخة مشتقة من Wealthfolio (https://wealthfolio.app/). Wealthfolio علامة تجارية لشركة Teymz Inc. SURfi غير تابعة للمشروع الرسمي ولا معتمدة منه.",
+  "backup_delete_item": "حذف {{filename}}",
+  "backup_delete_message": "حذف <fn>{{filename}}</fn>؟ لا يمكن التراجع عن هذا الإجراء.",
+  "backup_desktop_create_description": "أنشئ نسخة احتياطية مستقلة من قاعدة بياناتك واحفظها في أي مجلد تختاره.",
+  "backup_desktop_note_1": "النسخ الاحتياطية ملفات قاعدة بيانات SQLite مستقلة.",
+  "backup_desktop_note_2": "الاستعادة تستبدل كل البيانات الحالية ببيانات النسخة الاحتياطية.",
+  "backup_desktop_note_3": "تُنشأ نسخة احتياطية تلقائيًا قبل الاستعادة.",
+  "backup_desktop_note_4": "سيُطلب منك إعادة تشغيل التطبيق بعد الاستعادة.",
+  "backup_download_item": "تنزيل {{filename}}",
+  "backup_load_error": "تعذر تحميل النسخ الاحتياطية",
+  "backup_loading": "جارٍ تحميل النسخ الاحتياطية...",
+  "backup_mobile_create_description": "أنشئ نسخة احتياطية مستقلة واختر الوجهة في منتقي الملفات الأصلي.",
+  "backup_mobile_create_unavailable": "تصدير النسخ الاحتياطية متاح حاليًا على iOS وسطح المكتب فقط.",
+  "backup_mobile_note_1": "النسخ الاحتياطية ملفات قاعدة بيانات SQLite مستقلة.",
+  "backup_mobile_note_2": "عند الضغط على النسخ الاحتياطي، يفتح منتقي الملفات الأصلي لحفظها في الملفات.",
+  "backup_mobile_note_3": "الاستعادة متاحة على iOS وسطح المكتب.",
+  "backup_mobile_note_4": "أنشئ نسخًا احتياطية بانتظام، خصوصًا قبل الاستيراد بالجملة أو الترحيل.",
+  "backup_mobile_restore_unavailable": "الاستعادة متاحة حاليًا على سطح المكتب وiOS فقط.",
+  "backup_web_list_description": "ملفات SQLite ‏.db المحفوظة في مجلد بيانات SURfi.",
+  "backup_web_list_title": "نسخ قاعدة البيانات الاحتياطية",
+  "backup_web_note_1": "النسخ الاحتياطية ملفات SQLite ‏.db محفوظة في مجلد بيانات SURfi.",
+  "backup_web_note_2": "يمكن استعادة النسخ المنزّلة في تطبيق سطح المكتب أو iOS.",
+  "backup_web_note_3": "للاستعادة في وضع الويب، أوقف SURfi واستبدل app.db بملف النسخة الاحتياطية ثم أعد التشغيل.",
+  "backup_web_note_4": "أنشئ نسخًا احتياطية بانتظام، خصوصًا قبل الاستيراد بالجملة أو الترحيل."
 }
