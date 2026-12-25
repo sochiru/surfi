@@ -47,7 +47,7 @@ function parseEventDate(date: string): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-function buildIncomeTotals(events: DividendCalendarEvent[]): IncomeTotals {
+function buildIncomeTotals(events: DividendCalendarEvent[], currency: string): IncomeTotals {
   const now = new Date();
   const year = now.getFullYear();
   const yearStart = new Date(year, 0, 1);
@@ -65,7 +65,11 @@ function buildIncomeTotals(events: DividendCalendarEvent[]): IncomeTotals {
     const date = parseEventDate(event.date);
     if (!date) continue;
 
+    // An amount with no exchange rate keeps its own currency and can't be summed.
+    const summable = !currency || event.currency === currency;
+
     if (event.kind === "posted") {
+      if (!summable) continue;
       if (date >= yearStart) ytd += amount;
       if (date >= ttmStart) ttm += amount;
       continue;
@@ -74,7 +78,7 @@ function buildIncomeTotals(events: DividendCalendarEvent[]): IncomeTotals {
     if (event.kind !== "upcoming_estimated") continue;
     if (date.getFullYear() !== year || date < now) continue;
 
-    upcomingRemaining += amount;
+    if (summable) upcomingRemaining += amount;
     if (
       !nextUpcoming ||
       (parseEventDate(nextUpcoming.date)?.getTime() ?? Infinity) > date.getTime()
@@ -139,7 +143,7 @@ export function AssetDividendSection({ assetId, accountId = null }: Props) {
       (h) => !accountId || h.accountId === accountId,
     );
     const events = (view?.events ?? []).filter((e) => !accountId || e.accountId === accountId);
-    const totals = buildIncomeTotals(events);
+    const totals = buildIncomeTotals(events, incomeCurrency);
 
     // Prefer view totals when unscoped so we stay consistent with the server rollup.
     const ytd = accountId ? totals.ytd : amountNumber(view?.ytdIncome ?? totals.ytd);
@@ -180,7 +184,14 @@ export function AssetDividendSection({ assetId, accountId = null }: Props) {
       projectedYieldOnMv,
       nextUpcoming: totals.nextUpcoming,
     };
-  }, [holdingsQuery.data, accountId, view?.events, view?.ttmIncome, view?.ytdIncome]);
+  }, [
+    holdingsQuery.data,
+    accountId,
+    incomeCurrency,
+    view?.events,
+    view?.ttmIncome,
+    view?.ytdIncome,
+  ]);
 
   return (
     <Card>

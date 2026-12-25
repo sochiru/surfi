@@ -81,6 +81,37 @@ fn in_currency(
     }
 }
 
+/// Per-share history to project from, in the currency of the latest dividend.
+/// Staying in the payout currency means a missing exchange rate to the asset's
+/// currency can't drop payments and hide or distort the cadence.
+fn projection_history(
+    fx: &dyn FxServiceTrait,
+    dividends: &[DividendEvent],
+    asset_ccy: &str,
+) -> (Vec<(NaiveDate, Decimal)>, String) {
+    let payout_ccy = dividends
+        .iter()
+        .max_by_key(|div| div.date)
+        .and_then(|div| div.currency.as_deref())
+        .unwrap_or(asset_ccy);
+    let history = dividends
+        .iter()
+        .filter_map(|div| {
+            let ex_date = DividendSyncService::ex_date_from_unix(div.date)?;
+            let (per_share, currency) = in_currency(
+                fx,
+                Decimal::from_f64_retain(div.amount)?,
+                div.currency.as_deref().unwrap_or(asset_ccy),
+                payout_ccy,
+                ex_date,
+            );
+            // Amounts in two currencies with no rate between them can't be averaged.
+            (currency == payout_ccy).then_some((ex_date, per_share))
+        })
+        .collect();
+    (history, payout_ccy.to_string())
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AssetDividendView {
@@ -901,34 +932,28 @@ impl DividendSyncServiceTrait for DividendSyncService {
                 if announced_upcoming {
                     continue;
                 }
-                let history: Vec<(NaiveDate, Decimal)> = dividends
-                    .iter()
-                    .filter_map(|div| {
-                        let ex_date = Self::ex_date_from_unix(div.date)?;
-                        let (per_share, currency) = in_currency(
-                            self.fx.as_ref(),
-                            Decimal::from_f64_retain(div.amount)?,
-                            div.currency.as_deref().unwrap_or(&ccy),
-                            &ccy,
-                            ex_date,
-                        );
-                        (currency == ccy).then_some((ex_date, per_share))
-                    })
-                    .collect();
+                let (history, payout_ccy) = projection_history(self.fx.as_ref(), &dividends, &ccy);
 
                 for projected in project_future_dividends(
                     &history,
                     now,
                     now + chrono::Duration::days(PROJECTION_HORIZON_DAYS),
                 ) {
+                    let (display_amount, currency) = in_currency(
+                        self.fx.as_ref(),
+                        current_qty * projected.per_share,
+                        &payout_ccy,
+                        &ccy,
+                        now,
+                    );
                     events.push(DividendCalendarEvent {
                         id: format!("projected-{}-{}-{}", account.id, symbol, projected.ex_date),
                         date: projected.ex_date.format("%Y-%m-%d").to_string(),
                         symbol: symbol.clone(),
                         account_id: account.id.clone(),
                         account_name: account.name.clone(),
-                        display_amount: current_qty * projected.per_share,
-                        currency: ccy.clone(),
+                        display_amount,
+                        currency,
                         kind: DividendCalendarEventKind::UpcomingEstimated,
                         activity_id: None,
                         notes: Some("Projected from past cadence".into()),
@@ -1172,5 +1197,31 @@ mod tests {
             in_currency(&fx, ten, "EUR", "GBP", day()),
             (ten, "EUR".to_string())
         );
+    }
+
+    #[test]
+    fn projects_foreign_dividends_without_an_exchange_rate() {
+        let dividends: Vec<DividendEvent> = [(2025, 9), (2025, 12), (2026, 3)]
+            .into_iter()
+            .map(|(year, month)| DividendEvent {
+                amount: 0.5,
+                date: Utc
+                    .with_ymd_and_hms(year, month, 2, 0, 0, 0)
+                    .single()
+                    .expect("valid date")
+                    .timestamp(),
+                payment_date: None,
+                currency: Some("USD".into()),
+            })
+            .collect();
+
+        let (history, currency) = projection_history(&Rates::default(), &dividends, "GBP");
+
+        assert_eq!(currency, "USD");
+        assert_eq!(history.len(), 3);
+        let projected =
+            project_future_dividends(&history, day(), day() + chrono::Duration::days(365));
+        assert!(!projected.is_empty());
+        assert!(projected.iter().all(|p| p.per_share == Decimal::new(5, 1)));
     }
 }
